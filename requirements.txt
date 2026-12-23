@@ -1,0 +1,4 @@
+# Day 1 baseline. Python 3.10 x64 is recommended for these compatible wheels.
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
