@@ -11,10 +11,10 @@ DriveGuard AI is a local webcam prototype for exploring driver drowsiness indica
 | Day 1: setup and face landmarks | Implemented | Webcam check and MediaPipe face landmark preview |
 | Day 2: eye monitoring | Implemented | Smoothed EAR value and open/closed eye display |
 | Day 3: prolonged closure | Implemented; component checks passed | Closure timer, visible DROWSY warning, one beep per closure episode |
-| Day 4: yawning and head posture | Pending | Not implemented yet |
+| Day 4: yawning and head posture | Implemented; synthetic checks passed | Sustained mouth-opening count and approximate head-pitch warning |
 | Streamlit dashboard and SQLite history | Pending | Not implemented yet |
 
-Day 3 checks run in the project environment: Python imports and syntax compile; synthetic EAR values distinguished open and closed eye shapes; camera 0 returned a 640 x 480 frame; the closure state logic stayed quiet below two seconds, alerted once after the threshold, and re-armed after reopening; and the alarm function returned successfully. The visual banner has not yet been confirmed during a live eye-closure test.
+Checks run in the project environment: Python imports and syntax compile; synthetic EAR values distinguished open and closed eye shapes; camera 0 returned a 640 x 480 frame; the closure state logic stayed quiet below two seconds, alerted once after the threshold, and re-armed after reopening; and the alarm function returned successfully. Day 4 synthetic checks verified yawn timing, mouth-opening measurements, and pitch recovery at known simulated angles. A live webcam frame went through MediaPipe and both new measurements; no face was in view during that sample, so live yawn and posture behavior still needs a face-in-view check. The visual DROWSY banner also has not yet been confirmed during a live eye-closure test.
 
 ## Architecture
 
@@ -41,7 +41,7 @@ DriveGaurd/
 │   ├── webcam_test.py          # OpenCV webcam smoke check
 │   ├── face_landmarks.py       # Face landmark preview
 │   ├── eye_monitor.py          # Day 2 EAR and eye status
-│   └── drowsiness_monitor.py   # Day 3 prolonged-closure warning
+│   └── drowsiness_monitor.py   # Day 3-4 eye, yawn, and head-pitch monitoring
 ├── tests/                      # Reserved for automated tests
 ├── .gitignore
 ├── README.md
@@ -120,21 +120,27 @@ python .\src\drowsiness_monitor.py
 
 When the smoothed EAR stays below the threshold for two seconds, the preview displays a red DROWSY banner and plays one short Windows beep for that closure episode. Reopening the eyes clears the state and re-arms a future alert. Losing the face resets the timer. The alert count currently exists only in memory.
 
+The same monitor estimates inner-mouth opening divided by mouth width. An opening above `MOUTH_OPEN_THRESHOLD` for at least `YAWN_HOLD_SECONDS` is counted once until the mouth closes. It estimates head pitch with OpenCV `solvePnP` using six face points; values below `HEAD_DOWN_PITCH_DEGREES` show an orange posture warning. These initial heuristics can misclassify speech, face angle, or camera position and may need tuning.
+
 For a safe manual check, sit in front of the webcam while not driving. Confirm that a brief eye closure does not alert, holding both eyes closed past two seconds shows the banner and beeps, and reopening clears the warning. Press **Q** to exit.
+
+For the Day 4 signals, sit in front of the webcam. Open your mouth briefly, then hold it open for over a second; the yawn count should increase once. Close your mouth and repeat to check it can count another episode. Then look straight ahead and gently tilt your head downward; watch the pitch and `HEAD DOWN` state. Return to neutral to see whether it clears. The head-pitch threshold is approximate and may need adjustment for your camera position.
+
+The Day 4 synthetic checks passed for yawn episode timing, mouth-opening geometry, and recovered pitch angles. The camera and landmark pipeline processed a live frame, but no face was in view for that sample, so the yawn and head-down indicators still need a face-in-view check.
 
 ## Known limitations
 
 - EAR and closure duration are heuristics, not a medical or safety measurement.
 - Lighting, glasses, face angle, camera position, and individual facial features can affect landmark quality and thresholds.
 - The warning may miss drowsiness or trigger incorrectly; it must not be treated as a substitute for rest or safe driving practice.
-- Yawn detection, head posture, event persistence, analytics, and the Streamlit dashboard are not implemented yet.
+- Yawn and head-pitch indicators are initial heuristics and still need a manual face-in-view check. Event persistence, analytics, and the Streamlit dashboard are not implemented yet.
 
 ## Development roadmap
 
 1. Day 1: environment setup, webcam access, and face landmarks.
 2. Day 2: eye landmarks, EAR, and open/closed display.
 3. Day 3: prolonged closure detection and audible/visible warning.
-4. Day 4: yawn and basic downward head posture indicators.
+4. Day 4: yawn and basic downward head posture indicators. Implemented; live face-in-view check remains.
 5. Day 5: Streamlit dashboard and SQLite session/event storage.
 6. Day 6: test lighting, glasses, face positions, and tune thresholds.
 7. Day 7: documentation, architecture diagram, demo material, and presentation.
