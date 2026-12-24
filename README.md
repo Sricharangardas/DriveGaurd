@@ -12,9 +12,9 @@ DriveGuard AI is a local webcam prototype for exploring driver drowsiness indica
 | Day 2: eye monitoring | Implemented | Smoothed EAR value and open/closed eye display |
 | Day 3: prolonged closure | Implemented; component checks passed | Closure timer, visible DROWSY warning, one beep per closure episode |
 | Day 4: yawning and head posture | Implemented; synthetic checks passed | Sustained mouth-opening count and approximate head-pitch warning |
-| Streamlit dashboard and SQLite history | Pending | Not implemented yet |
+| Day 5: Streamlit dashboard and SQLite history | Implemented; database and page smoke checks passed | Local browser camera, live stats, charts, sessions, and event log |
 
-Checks run in the project environment: Python imports and syntax compile; synthetic EAR values distinguished open and closed eye shapes; camera 0 returned a 640 x 480 frame; the closure state logic stayed quiet below two seconds, alerted once after the threshold, and re-armed after reopening; and the alarm function returned successfully. Day 4 synthetic checks verified yawn timing, mouth-opening measurements, and pitch recovery at known simulated angles. A live webcam frame went through MediaPipe and both new measurements; no face was in view during that sample, so live yawn and posture behavior still needs a face-in-view check. The visual DROWSY banner also has not yet been confirmed during a live eye-closure test.
+Checks run in the project environment: synthetic EAR, closure, yawn, and head-pitch tests; SQLite session/event persistence; dashboard `AppTest` with the browser-only WebRTC camera component stubbed; and local Streamlit server health. Camera 0 returned a 640 x 480 frame, and one live frame went through MediaPipe, but no face was visible for that sample. Browser camera permissions and the live dashboard stream still need a manual check.
 
 ## Architecture
 
@@ -26,7 +26,8 @@ Laptop webcam
     -> Eye landmark coordinates
     -> EAR calculation and five-frame smoothing
     -> Eye state and sustained-closure timer
-    -> OpenCV preview, visible warning, Windows beep
+    -> OpenCV overlay and Windows beep
+    -> Streamlit dashboard and SQLite session/event history
 ```
 
 The current scripts run locally and open the laptop webcam from Python. A cloud server cannot directly access a user's laptop camera. A hosted version would need a browser client to capture frames and send them to a service, or the monitoring process would stay local.
@@ -35,14 +36,20 @@ The current scripts run locally and open the laptop webcam from Python. A cloud 
 
 ```text
 DriveGaurd/
-├── data/                       # Reserved for the later SQLite database
+├── data/                       # Local SQLite database (ignored by Git)
 ├── models/                     # Downloaded MediaPipe model (ignored by Git)
 ├── src/
 │   ├── webcam_test.py          # OpenCV webcam smoke check
 │   ├── face_landmarks.py       # Face landmark preview
 │   ├── eye_monitor.py          # Day 2 EAR and eye status
-│   └── drowsiness_monitor.py   # Day 3-4 eye, yawn, and head-pitch monitoring
-├── tests/                      # Reserved for automated tests
+│   ├── drowsiness_monitor.py   # Standalone OpenCV monitor
+│   ├── monitor_engine.py       # Shared per-frame detection engine
+│   ├── storage.py              # SQLite session and event persistence
+│   └── dashboard.py            # Streamlit UI with browser webcam input
+├── tests/
+│   ├── test_monitor_engine.py
+│   ├── test_storage.py
+│   └── test_dashboard_smoke.py
 ├── .gitignore
 ├── README.md
 └── requirements.txt
@@ -56,7 +63,7 @@ DriveGaurd/
 - Laptop webcam and camera access enabled for desktop apps
 - Git
 
-The current phase uses Python, OpenCV, MediaPipe, and NumPy. Streamlit, Pandas, and SQLite integration are planned for later phases.
+The local app uses Python, OpenCV, MediaPipe, NumPy, Streamlit, streamlit-webrtc, Pandas, and SQLite. The SQLite module is part of Python's standard library.
 
 ## Setup on Windows
 
@@ -128,12 +135,32 @@ For the Day 4 signals, sit in front of the webcam. Open your mouth briefly, then
 
 The Day 4 synthetic checks passed for yawn episode timing, mouth-opening geometry, and recovered pitch angles. The camera and landmark pipeline processed a live frame, but no face was in view for that sample, so the yawn and head-down indicators still need a face-in-view check.
 
+## Streamlit dashboard and SQLite history
+
+Start the dashboard from the project root with the virtual environment active:
+
+```powershell
+python -m streamlit run src\dashboard.py --server.address 127.0.0.1
+```
+
+Open the localhost link printed in the terminal, click **START** in the camera panel, and allow camera access if the browser asks. The camera comes from the browser's local `getUserMedia` stream; the running Python process performs the frame processing on this computer. The app displays face/eye status, EAR, drowsiness alerts, yawn count, head posture, monitoring duration, session history, and recent events. The database is created at `data/driveguard.db` and is intentionally ignored by Git.
+
+When the camera stream begins, a session row is created. Drowsiness and yawn events are inserted with UTC timestamps. When the stream ends, the session stores its end time, duration, frame count, average EAR, minimum EAR, and alert/yawn totals. The chart compares alert and yawn counts across recent sessions.
+
+The dashboard is intended for local use. A hosted browser-camera app needs HTTPS for browser camera access and a working WebRTC network configuration; the server cannot open the user's laptop webcam directly.
+
+Run the automated checks with:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## Known limitations
 
 - EAR and closure duration are heuristics, not a medical or safety measurement.
 - Lighting, glasses, face angle, camera position, and individual facial features can affect landmark quality and thresholds.
 - The warning may miss drowsiness or trigger incorrectly; it must not be treated as a substitute for rest or safe driving practice.
-- Yawn and head-pitch indicators are initial heuristics and still need a manual face-in-view check. Event persistence, analytics, and the Streamlit dashboard are not implemented yet.
+- Yawn and head-pitch indicators are initial heuristics and still need a manual face-in-view check. The browser camera stream also needs a manual permission and live-preview check.
 
 ## Development roadmap
 
@@ -141,6 +168,6 @@ The Day 4 synthetic checks passed for yawn episode timing, mouth-opening geometr
 2. Day 2: eye landmarks, EAR, and open/closed display.
 3. Day 3: prolonged closure detection and audible/visible warning.
 4. Day 4: yawn and basic downward head posture indicators. Implemented; live face-in-view check remains.
-5. Day 5: Streamlit dashboard and SQLite session/event storage.
+5. Day 5: Streamlit dashboard and SQLite session/event storage. Implemented; the browser camera still needs a manual check.
 6. Day 6: test lighting, glasses, face positions, and tune thresholds.
 7. Day 7: documentation, architecture diagram, demo material, and presentation.
