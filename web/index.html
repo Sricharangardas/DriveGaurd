@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0e1117" />
+    <title>DriveGuard AI — Browser Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">REAL-TIME DRIVER AWARENESS · DEMO</p>
+          <h1>DriveGuard AI</h1>
+          <p class="subtitle">A browser-based drowsiness monitoring prototype</p>
+        </div>
+        <span id="connection-pill" class="pill pill-idle">Camera stopped</span>
+      </header>
+
+      <section class="notice notice-warning" aria-label="Safety notice">
+        Prototype only. Do not use this app as a certified safety system or while driving.
+      </section>
+      <section class="notice notice-privacy" aria-label="Privacy notice">
+        <strong>Private by design:</strong> camera frames and monitoring results are processed in this browser and are not uploaded to the DriveGuard server. MediaPipe loads its runtime and model from Google and jsDelivr and may send usage and performance metrics to Google. No camera access starts until you choose START CAMERA.
+      </section>
+
+      <section class="camera-card" aria-label="Camera preview">
+        <div class="camera-stage">
+          <video id="camera" playsinline muted></video>
+          <canvas id="preview" aria-label="Mirrored webcam preview with readable monitoring labels"></canvas>
+          <div id="camera-placeholder" class="camera-placeholder">
+            <div class="camera-icon" aria-hidden="true">◉</div>
+            <p>Your camera preview will appear here</p>
+            <span>Frames stay on this device</span>
+          </div>
+          <div id="camera-badge" class="camera-badge">WAITING</div>
+        </div>
+        <div class="camera-actions">
+          <button id="start-button" class="button button-start" type="button">START CAMERA</button>
+          <button id="stop-button" class="button button-stop" type="button" disabled>STOP</button>
+          <span id="camera-status" class="camera-status" role="status">Ready to start</span>
+        </div>
+        <p id="error-message" class="error-message" role="alert" hidden></p>
+      </section>
+
+      <section class="metrics-grid" aria-label="Live monitoring metrics">
+        <article class="metric-card"><span>Driver status</span><strong id="driver-status">WAITING</strong></article>
+        <article class="metric-card"><span>Eye status</span><strong id="eye-status">WAITING</strong></article>
+        <article class="metric-card"><span>EAR</span><strong id="ear-value">—</strong></article>
+        <article class="metric-card"><span>Monitoring duration</span><strong id="duration">0:00</strong></article>
+        <article class="metric-card"><span>Drowsiness alerts</span><strong id="alert-count">0</strong></article>
+        <article class="metric-card"><span>Yawn count</span><strong id="yawn-count">0</strong></article>
+        <article class="metric-card"><span>Yawn indicator</span><strong id="yawn-status">WAITING</strong></article>
+        <article class="metric-card"><span>Head posture</span><strong id="head-status">WAITING</strong></article>
+      </section>
+
+      <section class="history-section">
+        <div class="section-heading"><h2>Session history</h2><span>Saved only in this browser</span></div>
+        <div id="sessions-list" class="empty-state">No sessions saved on this device yet.</div>
+      </section>
+      <section class="history-section">
+        <div class="section-heading"><h2>Recent events</h2></div>
+        <div id="events-list" class="empty-state">No alert or yawn events recorded yet.</div>
+      </section>
+
+      <footer>DriveGuard AI · Local browser processing · Experimental project</footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

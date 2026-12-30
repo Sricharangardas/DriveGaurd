@@ -46,6 +46,10 @@ DriveGaurd/
 │   ├── monitor_engine.py       # Shared per-frame detection engine
 │   ├── storage.py              # SQLite session and event persistence
 │   └── dashboard.py            # Streamlit UI with local OpenCV webcam input
+├── web/                        # Hosted browser demo (on-device inference)
+│   ├── index.html
+│   ├── app.js
+│   └── styles.css
 ├── tests/
 │   ├── test_monitor_engine.py
 │   ├── test_storage.py
@@ -148,6 +152,14 @@ Open the localhost link printed in the terminal and click **START CAMERA**. The 
 When the camera starts, a session row is created. Drowsiness and yawn events are inserted with UTC timestamps. When **STOP CAMERA** is clicked, the session stores its end time, duration, frame count, average EAR, minimum EAR, and alert/yawn totals. The chart compares alert and yawn counts across recent sessions.
 
 The dashboard is intended for local use because the Python process opens the webcam attached to this computer. A hosted server cannot directly open a user's laptop webcam.
+
+## Hosted browser demo
+
+The `web/` directory is a separate static demo for a hosted URL. It requests webcam access only after the user selects **START CAMERA**. Face landmarks, EAR, eye-closure, yawn, and approximate head-pitch calculations run in that user's browser. Video frames and session history are not uploaded to the DriveGuard server; session summaries stay in that browser's local storage. The MediaPipe runtime and model are fetched from Google and jsDelivr, and MediaPipe may send performance and usage metrics to Google. The local Python dashboard continues to use OpenCV and SQLite.
+
+To deploy the browser demo as a Render Static Site from this GitHub repository, use `web` as the root directory, `echo static assets ready` as the build command, and `.` as the publish directory. Connect the `main` branch and enable automatic deploys so pushed changes update the demo. The live camera requires HTTPS, which Render provides for its public site URL.
+
+The hosted demo stores sessions per browser, not in a shared team database. It is for demonstration and development only; its alert thresholds and posture estimate are prototypes, not safety measurements.
 
 Run the automated checks with:
 
