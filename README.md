@@ -12,9 +12,9 @@ DriveGuard AI is a local webcam prototype for exploring driver drowsiness indica
 | Day 2: eye monitoring | Implemented | Smoothed EAR value and open/closed eye display |
 | Day 3: prolonged closure | Implemented; component checks passed | Closure timer, visible DROWSY warning, one beep per closure episode |
 | Day 4: yawning and head posture | Implemented; synthetic checks passed | Sustained mouth-opening count and approximate head-pitch warning |
-| Day 5: Streamlit dashboard and SQLite history | Implemented; database and page smoke checks passed | Local browser camera, live stats, charts, sessions, and event log |
+| Day 5: Streamlit dashboard and SQLite history | Implemented; local camera face detection and page smoke checks passed | OpenCV webcam preview, live stats, charts, sessions, and event log |
 
-Checks run in the project environment: synthetic EAR, closure, yawn, and head-pitch tests; SQLite session/event persistence; dashboard `AppTest` with the browser-only WebRTC camera component stubbed; and local Streamlit server health. Camera 0 returned a 640 x 480 frame, and one live frame went through MediaPipe, but no face was visible for that sample. Browser camera permissions and the live dashboard stream still need a manual check.
+Checks run in the project environment: synthetic EAR, closure, yawn, and head-pitch tests; SQLite session/event persistence; dashboard `AppTest` without opening a physical webcam; and local Streamlit server health. Camera 0 returned a 640 x 480 live frame, and MediaPipe detected the face. The dashboard now reads frames directly through OpenCV, avoiding WebRTC connection setup.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ DriveGaurd/
 │   ├── drowsiness_monitor.py   # Standalone OpenCV monitor
 │   ├── monitor_engine.py       # Shared per-frame detection engine
 │   ├── storage.py              # SQLite session and event persistence
-│   └── dashboard.py            # Streamlit UI with browser webcam input
+│   └── dashboard.py            # Streamlit UI with local OpenCV webcam input
 ├── tests/
 │   ├── test_monitor_engine.py
 │   ├── test_storage.py
@@ -63,7 +63,7 @@ DriveGaurd/
 - Laptop webcam and camera access enabled for desktop apps
 - Git
 
-The local app uses Python, OpenCV, MediaPipe, NumPy, Streamlit, streamlit-webrtc, Pandas, and SQLite. The SQLite module is part of Python's standard library.
+The local app uses Python, OpenCV, MediaPipe, NumPy, Streamlit, Pandas, and SQLite. The SQLite module is part of Python's standard library.
 
 ## Setup on Windows
 
@@ -143,11 +143,11 @@ Start the dashboard from the project root with the virtual environment active:
 python -m streamlit run src\dashboard.py --server.address 127.0.0.1
 ```
 
-Open the localhost link printed in the terminal, click **START** in the camera panel, and allow camera access if the browser asks. The camera comes from the browser's local `getUserMedia` stream; the running Python process performs the frame processing on this computer. The app displays face/eye status, EAR, drowsiness alerts, yawn count, head posture, monitoring duration, session history, and recent events. The database is created at `data/driveguard.db` and is intentionally ignored by Git.
+Open the localhost link printed in the terminal and click **START CAMERA**. The Python process opens camera index 0 through OpenCV and processes frames on this computer; the browser does not request camera permission. Close other apps using the webcam first. The app displays the mirrored camera preview, face/eye status, EAR, drowsiness alerts, yawn count, head posture, monitoring duration, session history, and recent events. The database is created at `data/driveguard.db` and is intentionally ignored by Git.
 
-When the camera stream begins, a session row is created. Drowsiness and yawn events are inserted with UTC timestamps. When the stream ends, the session stores its end time, duration, frame count, average EAR, minimum EAR, and alert/yawn totals. The chart compares alert and yawn counts across recent sessions.
+When the camera starts, a session row is created. Drowsiness and yawn events are inserted with UTC timestamps. When **STOP CAMERA** is clicked, the session stores its end time, duration, frame count, average EAR, minimum EAR, and alert/yawn totals. The chart compares alert and yawn counts across recent sessions.
 
-The dashboard is intended for local use. A hosted browser-camera app needs HTTPS for browser camera access and a working WebRTC network configuration; the server cannot open the user's laptop webcam directly.
+The dashboard is intended for local use because the Python process opens the webcam attached to this computer. A hosted server cannot directly open a user's laptop webcam.
 
 Run the automated checks with:
 
@@ -160,7 +160,7 @@ python -m unittest discover -s tests -v
 - EAR and closure duration are heuristics, not a medical or safety measurement.
 - Lighting, glasses, face angle, camera position, and individual facial features can affect landmark quality and thresholds.
 - The warning may miss drowsiness or trigger incorrectly; it must not be treated as a substitute for rest or safe driving practice.
-- Yawn and head-pitch indicators are initial heuristics and still need a manual face-in-view check. The browser camera stream also needs a manual permission and live-preview check.
+- Yawn and head-pitch indicators are initial heuristics and still need a manual face-in-view check. Camera index 0 may need to be changed if the intended webcam is exposed at another index.
 
 ## Development roadmap
 
@@ -168,6 +168,6 @@ python -m unittest discover -s tests -v
 2. Day 2: eye landmarks, EAR, and open/closed display.
 3. Day 3: prolonged closure detection and audible/visible warning.
 4. Day 4: yawn and basic downward head posture indicators. Implemented; live face-in-view check remains.
-5. Day 5: Streamlit dashboard and SQLite session/event storage. Implemented; the browser camera still needs a manual check.
+5. Day 5: Streamlit dashboard and SQLite session/event storage. Implemented with local OpenCV camera input and a live face detection check.
 6. Day 6: test lighting, glasses, face positions, and tune thresholds.
 7. Day 7: documentation, architecture diagram, demo material, and presentation.
